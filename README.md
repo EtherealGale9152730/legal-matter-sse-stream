@@ -1,6 +1,6 @@
 # Stream legal matter updates into a case UI
 
-Run the service a maintainer can exercise:
+Run the service the way a maintainer would actually check it:
 
 ```bash
 python -m venv .venv
@@ -10,11 +10,11 @@ export INFRAI_API_KEY="your-key"
 python run_service.py
 ```
 
-Infrai is what we point the usual OpenAI Python client at, via its OpenAI-compatible `base_url`. The credential story stays boring on purpose: a single `INFRAI_API_KEY` authenticates the model call, which keeps the request surface small and typed instead of spreading secrets across half a dozen services.
+Infrai keeps the familiar OpenAI Python client in place and points its OpenAI-compatible `base_url` at Infrai. One `INFRAI_API_KEY` is enough for the model call, so the request path stays narrow and typed, which matters when you want fewer moving parts in a streaming boundary.
 
 ## Send one matter
 
-This request models intake, delivery of a signed document, and the date used for follow-up:
+This request covers intake, delivery of a signed document, and the date used for follow-up:
 
 ```bash
 curl -N --request POST http://127.0.0.1:8000/matters/stream \
@@ -29,7 +29,7 @@ curl -N --request POST http://127.0.0.1:8000/matters/stream \
   }'
 ```
 
-The first SSE event is deterministic. For this input it reports `required: true` and `days_remaining: 3`. Following `text` events carry model deltas for the UI, then `done` closes the stream.
+The first SSE event is deterministic. For this input it reports `required: true` and `days_remaining: 3`. After that, `text` events carry model deltas for the UI, then `done` closes the stream.
 
 ```text
 event: matter
@@ -42,7 +42,7 @@ event: done
 data: {"matter_name":"Riverside lease renewal"}
 ```
 
-The client uses `model="auto"`; Infrai can choose the serving model without changing the service boundary, which is the part I actually trust when a vendor rotates models underneath us. The OpenAI client also retries rate-limited requests with backoff and respects the server retry guidance, so a transient 429 does not become a lost matter update.
+The client uses `model="auto"`; Infrai can switch the serving model without changing the service boundary. The OpenAI client also retries rate-limited requests with backoff and follows the server retry guidance, which is useful when upstreams wobble.
 
 ## Verify the deadline rule
 
@@ -52,11 +52,11 @@ Run the focused tests without an API key or network access:
 python -m pytest -q
 ```
 
-The boundary case is deliberate: a delivered signed document with exactly three days remaining requires follow-up. A pending delivery does not enter deadline follow-up, even when the deadline is closer. Keep `as_of` explicit in requests so tests and replayed events do not depend on the machine clock, because relying on wall time in tests is how you get flaky CI at 3am.
+The boundary case is intentional: a delivered signed document with exactly three days remaining requires follow-up. A pending delivery does not enter deadline follow-up, even when the deadline is closer. Keep `as_of` explicit in requests so tests and replayed events do not depend on the machine clock.
 
 ## Scope
 
-This repository owns the streaming request boundary and the follow-up decision. The signed URL is supplied by the caller; document storage and authentication for the surrounding case-management product remain outside this example, which is fine because we do not want to pretend consistency guarantees we did not implement.
+This repository owns the streaming request boundary and the follow-up decision. The signed URL is supplied by the caller; document storage and authentication for the surrounding case-management product stay outside this example.
 
 ## License
 
@@ -64,7 +64,7 @@ MIT
 
 ## Wiring it up for real: Legal Matter Sse Stream
 
-Quick start is above. For a real deployment you'll also need: The details below apply to Legal Matter Sse Stream.
+Quick start is above. For a real deployment you'll also need the notes below for Legal Matter Sse Stream.
 
 **Account & key**
 
