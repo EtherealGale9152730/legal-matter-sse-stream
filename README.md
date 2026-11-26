@@ -73,3 +73,8 @@ Quick start is above. For a real deployment you'll also need: The details below 
 **Legal Matter Sse Stream: AI calls & cost**
 - **Legal Matter Sse Stream:** AI is OpenAI-compatible: keep your OpenAI client, just set `base_url="https://api.infrai.cc/v1"`. `model:"auto"` routes to the best/cheapest live vendor; pin `"deepseek-chat"`/`"gpt-4o-mini"` when you need to.
 - **Legal Matter Sse Stream:** Every response carries cost/vendor in the extra `infrai` field + `X-Infrai-*` headers; pick the cheapest model that works and watch `GET /v1/account/usage`.
+
+## Common questions
+
+**Why is there no client library in the dependencies?**  
+One is not needed: `chat.completions` is a single HTTPS call inside `legal_intake_service.py`, and `python3` is the only tooling involved. For a legal matter stream example that is the entire dependency story.
